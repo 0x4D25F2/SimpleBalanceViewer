@@ -1,0 +1,58 @@
+﻿namespace SimpleBalanceView.Models;
+
+public sealed record ProviderConfig
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public string Name { get; init; } = "";
+    public ApiType ApiType { get; init; } = ApiType.DeepSeek;
+    public string? ApiUrl { get; init; }
+    public string? ApiKey { get; init; }
+    public string? KeyId { get; init; }
+    public string? KeySecret { get; init; }
+    public string? CouponNo { get; init; }
+
+    public bool IsCompletelyBlank() =>
+        string.IsNullOrWhiteSpace(Name)
+        && string.IsNullOrWhiteSpace(ApiKey)
+        && string.IsNullOrWhiteSpace(KeyId)
+        && string.IsNullOrWhiteSpace(KeySecret)
+        && string.IsNullOrWhiteSpace(CouponNo);
+
+    public IReadOnlyList<string> MissingFields()
+    {
+        var missing = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            missing.Add("名称");
+        }
+
+        switch (ApiType)
+        {
+            case ApiType.DeepSeek:
+                if (string.IsNullOrWhiteSpace(ApiKey)) missing.Add("API 密钥");
+                break;
+
+            case ApiType.AliyunBailian:
+            case ApiType.AliyunCoupon:
+                if (string.IsNullOrWhiteSpace(KeyId)) missing.Add("KEY ID");
+                if (string.IsNullOrWhiteSpace(KeySecret)) missing.Add("KEY SECRET");
+                break;
+        }
+
+        return missing;
+    }
+
+    public ProviderConfig Trimmed() => this with
+    {
+        Name = Name.Trim(),
+        ApiUrl = Normalize(ApiUrl),
+        ApiKey = Normalize(ApiKey),
+        KeyId = Normalize(KeyId),
+        KeySecret = Normalize(KeySecret),
+        CouponNo = Normalize(CouponNo),
+    };
+
+    private static string? Normalize(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
