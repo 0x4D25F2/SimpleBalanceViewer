@@ -73,7 +73,7 @@ public partial class SettingForm : Form
         catch (Exception ex)
         {
             Log.Warning(ex, "修改开机自启失败");
-            MessageBox.Show($"无法修改开机自启：{ex.Message}", "错误",
+            MessageBox.Show($"修改开机自启失败：{ex.Message}", "错误",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
@@ -165,8 +165,13 @@ public partial class SettingForm : Form
         KeyIdTextBox.Text = provider.KeyId ?? string.Empty;
         KeySecretTextBox.Text = provider.KeySecret ?? string.Empty;
         CouponIdTextBox.Text = provider.CouponNo ?? string.Empty;
+
+        ApiKeyTextBox.PlaceholderText = provider.NeedsReinput ? Strings.TODO_COPY_KEY_UNREADABLE : string.Empty;
+        KeySecretTextBox.PlaceholderText = provider.NeedsReinput ? Strings.TODO_COPY_KEY_UNREADABLE : string.Empty;
+
         UpdateFieldAvailability();
     }
+
 
     private ProviderConfig ReadEditor(ProviderConfig source)
     {
@@ -230,8 +235,8 @@ public partial class SettingForm : Form
         {
             var name = string.IsNullOrWhiteSpace(editing.Name) ? "(未命名)" : editing.Name;
             var answer = MessageBox.Show(
-                $"{name} 还缺少必填项：{string.Join("、", missing)}。\n\n是否返回填写？（选“否”将放弃本次修改）",
-                "配置不完整",
+                $"{name} 缺少必填项：{string.Join("、", missing)}。\n\n是否返回修改？（选“否”将放弃本次修改）",
+                "配置缺失",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
@@ -276,8 +281,8 @@ public partial class SettingForm : Form
             {
                 var name = string.IsNullOrWhiteSpace(editing.Name) ? "(未命名)" : editing.Name;
                 var answer = MessageBox.Show(
-                    $"{name} 还缺少必填项：{string.Join("、", missing)}。\n\n是否返回填写？（选“否”将放弃本次修改）",
-                    "无法切换",
+                    $"{name} 缺少必填项：{string.Join("、", missing)}。\n\n是否返回修改？（选“否”将放弃本次修改）",
+                    "配置缺失",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning);
 
@@ -352,7 +357,7 @@ public partial class SettingForm : Form
 
         var provider = _providers[_currentIndex];
         var name = string.IsNullOrWhiteSpace(provider.Name) ? "(未命名)" : provider.Name;
-        if (MessageBox.Show($"确定删除「{name}」？", "删除",
+        if (MessageBox.Show($"真的要删除「{name}」吗？此操作不可撤销！", "删除",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
         {
             return;
@@ -401,14 +406,15 @@ public partial class SettingForm : Form
         {
             _configStore.Save(config);
         }
-        catch (Exception ex)
+        catch (ConfigSaveFailedException)
         {
-            MessageBox.Show($"保存失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(Strings.TODO_COPY_SAVE_FAILED, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
         Close();
     }
+
 
     private static string GetVersionText()
     {

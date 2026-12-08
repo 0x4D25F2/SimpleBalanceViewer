@@ -9,6 +9,7 @@ namespace SimpleBalanceView;
 public partial class MainForm : Form
 {
     private static readonly TimeSpan EstimateMaxGap = TimeSpan.FromHours(24);
+    private static readonly TimeSpan HistoryLookback = TimeSpan.FromDays(365);
 
     private readonly ConfigStore _configStore;
     private readonly ISummaryService _summary;
@@ -33,6 +34,8 @@ public partial class MainForm : Form
     private bool _trayTipShown;
     private bool _syncingPickers;
     private bool _launchedAtStartup;
+
+    private DateTimeOffset? _lastSuccessAt;
 
     public MainForm(ConfigStore configStore, ISummaryService summary)
     {
@@ -86,7 +89,7 @@ public partial class MainForm : Form
 
         ReloadProviderChoices();
         RefreshAll();
-        await PollAndRefreshAsync();
+        await PollAndRefreshAsync(_launchedAtStartup);
     }
 
     private void BindEvents()
@@ -510,7 +513,7 @@ public partial class MainForm : Form
         RefreshAll();
     }
 
-    private async Task PollAndRefreshAsync()
+    private async Task PollAndRefreshAsync(bool silent = false)
     {
         if (_isRefreshing)
         {
@@ -519,7 +522,7 @@ public partial class MainForm : Form
 
         _isRefreshing = true;
         RefreshButton.Enabled = false;
-        LastUpdateTimeLabel.Text = "上一次更新：更新中……";
+        LastUpdateTimeLabel.Text = "更新中……";
 
         try
         {
@@ -527,7 +530,12 @@ public partial class MainForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"刷新失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Log.Warning(ex, "刷新失败");
+
+            if (!silent)
+            {
+                MessageBox.Show($"刷新失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
         finally
         {
@@ -543,6 +551,11 @@ public partial class MainForm : Form
         if (IsDisposed)
         {
             return;
+        }
+
+        if (_summary.GetLatestBalances().Any(l => !l.IsFailed))
+        {
+            _lastSuccessAt = _summary.LastUpdatedAt;
         }
 
         UpdateBalanceList();
@@ -577,6 +590,7 @@ public partial class MainForm : Form
 
         var now = DateTimeOffset.Now;
         var todayStart = new DateTimeOffset(now.Date, now.Offset);
+        var historyFrom = now.Subtract(HistoryLookback);
 
         BalanceListBox.BeginUpdate();
         try
@@ -586,20 +600,40 @@ public partial class MainForm : Form
             {
                 var name = string.IsNullOrWhiteSpace(provider.Name) ? "(未命名)" : provider.Name;
 
-                if (lines.TryGetValue(provider.Id, out var line))
-                {
-                    var todayUsage = line.IsFailed ? 0m : SumUsage(line.ProviderId, todayStart, now);
-                    BalanceListBox.Items.Add(FormatLine(line, todayUsage));
-                }
-                else
+                if (!lines.TryGetValue(provider.Id, out var line))
                 {
                     BalanceListBox.Items.Add($"{name}: -.-- CNY");
+                    continue;
                 }
+
+                if (line.IsFailed)
+                {
+                    var lastAmount = LastKnownAmount(line.ProviderId, historyFrom, now);
+                    BalanceListBox.Items.Add(FormatLine(line, 0m, lastAmount));
+                    continue;
+                }
+
+                var todayUsage = SumUsage(line.ProviderId, todayStart, now);
+                BalanceListBox.Items.Add(FormatLine(line, todayUsage, null));
             }
         }
         finally
         {
             BalanceListBox.EndUpdate();
+        }
+    }
+
+    private decimal? LastKnownAmount(string providerId, DateTimeOffset from, DateTimeOffset to)
+    {
+        try
+        {
+            var snapshots = _summary.GetBalanceSnapshots(providerId, from, to);
+            return snapshots.Count == 0 ? null : snapshots[^1].Amount;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "读取 {ProviderId} 历史余额失败", providerId);
+            return null;
         }
     }
 
@@ -616,13 +650,15 @@ public partial class MainForm : Form
         }
     }
 
-    private static string FormatLine(BalanceLine line, decimal todayUsage)
+    private static string FormatLine(BalanceLine line, decimal todayUsage, decimal? lastAmount)
     {
         var name = string.IsNullOrWhiteSpace(line.ProviderName) ? "(未命名)" : line.ProviderName;
 
         if (line.IsFailed)
         {
-            return $"{name}: 获取失败";
+            return lastAmount is null
+                ? $"{name}: 获取失败"
+                : $"{name}: {lastAmount.Value:0.00} {line.Currency}";
         }
 
         var text = $"{name}: {line.Amount:0.00} {line.Currency}";
@@ -959,11 +995,11 @@ public partial class MainForm : Form
     {
         if (_isRefreshing)
         {
-            LastUpdateTimeLabel.Text = "上一次更新：更新中……";
+            LastUpdateTimeLabel.Text = "更新中……";
             return;
         }
 
-        var last = _summary.LastUpdatedAt;
+        var last = _lastSuccessAt ?? _summary.LastUpdatedAt;
         if (last is null)
         {
             LastUpdateTimeLabel.Text = "上一次更新：尚未更新";
@@ -996,7 +1032,7 @@ public partial class MainForm : Form
             return $"{(int)span.TotalHours}小时前";
         }
 
-        if (span.TotalDays < 30)
+        if (span.TotalDays < 7)
         {
             return $"{(int)span.TotalDays}天前";
         }

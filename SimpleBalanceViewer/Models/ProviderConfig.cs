@@ -1,4 +1,6 @@
-﻿namespace SimpleBalanceView.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace SimpleBalanceView.Models;
 
 public sealed record ProviderConfig
 {
@@ -6,17 +8,31 @@ public sealed record ProviderConfig
     public string Name { get; init; } = "";
     public ApiType ApiType { get; init; } = ApiType.DeepSeek;
     public string? ApiUrl { get; init; }
-    public string? ApiKey { get; init; }
     public string? KeyId { get; init; }
-    public string? KeySecret { get; init; }
     public string? CouponNo { get; init; }
 
+    [JsonIgnore]
+    public string? ApiKey { get; set; }
+
+    public string? ApiKeyEnc { get; set; }
+
+    [JsonIgnore]
+    public string? KeySecret { get; set; }
+
+    public string? KeySecretEnc { get; set; }
+
+    [JsonIgnore]
+    public bool NeedsReinput { get; set; }
+
     public bool IsCompletelyBlank() =>
-        string.IsNullOrWhiteSpace(Name)
-        && string.IsNullOrWhiteSpace(ApiKey)
-        && string.IsNullOrWhiteSpace(KeyId)
-        && string.IsNullOrWhiteSpace(KeySecret)
-        && string.IsNullOrWhiteSpace(CouponNo);
+    string.IsNullOrWhiteSpace(Name)
+    && string.IsNullOrWhiteSpace(ApiKey)
+    && string.IsNullOrWhiteSpace(ApiKeyEnc)
+    && string.IsNullOrWhiteSpace(KeyId)
+    && string.IsNullOrWhiteSpace(KeySecret)
+    && string.IsNullOrWhiteSpace(KeySecretEnc)
+    && string.IsNullOrWhiteSpace(CouponNo);
+
 
     public IReadOnlyList<string> MissingFields()
     {
@@ -45,7 +61,7 @@ public sealed record ProviderConfig
 
     public ProviderConfig Trimmed() => this with
     {
-        Name = Name.Trim(),
+        Name = (Name ?? "").Trim(),
         ApiUrl = Normalize(ApiUrl),
         ApiKey = Normalize(ApiKey),
         KeyId = Normalize(KeyId),
