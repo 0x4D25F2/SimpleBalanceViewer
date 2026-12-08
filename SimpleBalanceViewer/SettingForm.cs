@@ -8,6 +8,8 @@ namespace SimpleBalanceView;
 
 public partial class SettingForm : Form
 {
+    private static readonly string[] CurrencyChoices = { "跟随接口", "CNY", "USD" };
+
     private readonly ConfigStore _configStore;
     private readonly List<ProviderConfig> _providers = new();
 
@@ -35,7 +37,6 @@ public partial class SettingForm : Form
         AutoBootCheckBox.CheckedChanged += AutoBootCheckBox_CheckedChanged;
         Load += (_, _) => SyncAutoBootCheckBox();
     }
-
 
     private void BalanceApiTypeComboBox_SelectedIndexChanged(object? sender, EventArgs e)
     {
@@ -80,7 +81,6 @@ public partial class SettingForm : Form
         SyncAutoBootCheckBox();
     }
 
-
     private void LoadConfig()
     {
         var config = _configStore.Load();
@@ -94,6 +94,12 @@ public partial class SettingForm : Form
             BalanceApiTypeComboBox.Items.Add(DisplayName(type));
         }
 
+        CurrencyComboBox.Items.Clear();
+        foreach (var choice in CurrencyChoices)
+        {
+            CurrencyComboBox.Items.Add(choice);
+        }
+
         AutoUpdateDataCheckBox.Checked = config.AutoUpdateEnabled;
         numericUpDown1.Value = Math.Clamp(config.UpdateIntervalMinutes, (int)numericUpDown1.Minimum, (int)numericUpDown1.Maximum);
         numericUpDown1.Enabled = AutoUpdateDataCheckBox.Checked;
@@ -101,8 +107,6 @@ public partial class SettingForm : Form
         EstimateUsageCheckBox.Checked = config.EstimateUsageEnabled;
 
         VersionLabel.Text = $"v{GetVersionText()}";
-
-        ApiUrlTextBox.Enabled = false;
 
         RefreshList(0);
     }
@@ -112,6 +116,7 @@ public partial class SettingForm : Form
         ApiType.DeepSeek => "DeepSeek",
         ApiType.AliyunBailian => "阿里云百炼",
         ApiType.AliyunCoupon => "阿里云卡券",
+        ApiType.NewApi => "New API",
         _ => type.ToString(),
     };
 
@@ -153,6 +158,7 @@ public partial class SettingForm : Form
         KeyIdTextBox.Text = string.Empty;
         KeySecretTextBox.Text = string.Empty;
         CouponIdTextBox.Text = string.Empty;
+        CurrencyComboBox.SelectedIndex = 0;
         UpdateFieldAvailability();
     }
 
@@ -166,12 +172,18 @@ public partial class SettingForm : Form
         KeySecretTextBox.Text = provider.KeySecret ?? string.Empty;
         CouponIdTextBox.Text = provider.CouponNo ?? string.Empty;
 
+        CurrencyComboBox.SelectedIndex = provider.Currency switch
+        {
+            "CNY" => 1,
+            "USD" => 2,
+            _ => 0,
+        };
+
         ApiKeyTextBox.PlaceholderText = provider.NeedsReinput ? Strings.TODO_COPY_KEY_UNREADABLE : string.Empty;
         KeySecretTextBox.PlaceholderText = provider.NeedsReinput ? Strings.TODO_COPY_KEY_UNREADABLE : string.Empty;
 
         UpdateFieldAvailability();
     }
-
 
     private ProviderConfig ReadEditor(ProviderConfig source)
     {
@@ -188,6 +200,14 @@ public partial class SettingForm : Form
             KeyId = NullIfBlank(KeyIdTextBox.Text),
             KeySecret = NullIfBlank(KeySecretTextBox.Text),
             CouponNo = NullIfBlank(CouponIdTextBox.Text),
+            Currency = apiType != ApiType.NewApi
+                ? null
+                : CurrencyComboBox.SelectedIndex switch
+                {
+                    1 => "CNY",
+                    2 => "USD",
+                    _ => null,
+                },
         };
     }
 
@@ -207,11 +227,15 @@ public partial class SettingForm : Form
         var isDeepSeek = type == ApiType.DeepSeek;
         var isAliyun = type is ApiType.AliyunBailian or ApiType.AliyunCoupon;
         var isCoupon = type == ApiType.AliyunCoupon;
+        var isNewApi = type == ApiType.NewApi;
 
-        ApiKeyTextBox.Enabled = ApiKeyLabel.Enabled = isDeepSeek;
+        ApiKeyTextBox.Enabled = ApiKeyLabel.Enabled = isDeepSeek || isNewApi;
         KeyIdTextBox.Enabled = KeyIdLabel.Enabled = isAliyun;
         KeySecretTextBox.Enabled = KeySecretLabel.Enabled = isAliyun;
         CouponIdTextBox.Enabled = CouponIdLabel.Enabled = isCoupon;
+
+        ApiUrlTextBox.Enabled = ApiUrlLabel.Enabled = isNewApi;
+        CurrencyComboBox.Enabled = CurrencyLabel.Enabled = isNewApi;
     }
 
     private bool CommitCurrent()
@@ -319,7 +343,7 @@ public partial class SettingForm : Form
 
         _providers.Add(new ProviderConfig
         {
-            Id = Guid.NewGuid().ToString(),
+            Id = Guid.NewGuid().ToString("N"),
             Name = string.Empty,
             ApiType = ApiType.DeepSeek,
         });
@@ -346,7 +370,6 @@ public partial class SettingForm : Form
             _suppress = false;
         }
     }
-
 
     private void DeleteButton_Click(object? sender, EventArgs e)
     {
@@ -415,7 +438,6 @@ public partial class SettingForm : Form
         Close();
     }
 
-
     private static string GetVersionText()
     {
         var assembly = typeof(SettingForm).Assembly;
@@ -434,5 +456,4 @@ public partial class SettingForm : Form
         var version = assembly.GetName().Version;
         return version is null ? "未能获取到版本号 :(" : $"{version.Major}.{version.Minor}.{version.Build}";
     }
-
 }

@@ -5,4 +5,5 @@ public enum ApiType
     DeepSeek,
     AliyunBailian,
     AliyunCoupon,
+    NewApi,
 }

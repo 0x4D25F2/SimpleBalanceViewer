@@ -123,3 +123,89 @@ internal static class AliyunBalance
         return new FetchedBalance(total, "CNY");
     }
 }
+
+internal static class NewApiBalance
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    public static async Task<FetchedBalance> FetchAsync(string apiUrl, string apiKey, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("未填写 API 密钥");
+        }
+
+        var baseUrl = NormalizeBaseUrl(apiUrl);
+
+        var limit = await ReadScalarAsync(
+            $"{baseUrl}/v1/dashboard/billing/subscription", apiKey, "soft_limit_usd", ct).ConfigureAwait(false);
+
+        var used = await ReadScalarAsync(
+            $"{baseUrl}/v1/dashboard/billing/usage", apiKey, "total_usage", ct).ConfigureAwait(false);
+
+        return new FetchedBalance(limit - used / 100m, "CNY");
+    }
+
+    private static string NormalizeBaseUrl(string? apiUrl)
+    {
+        var trimmed = (apiUrl ?? string.Empty).Trim().TrimEnd('/');
+
+        if (trimmed.Length == 0)
+        {
+            throw new InvalidOperationException("未填写 API 地址");
+        }
+
+        if (trimmed.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[..^3].TrimEnd('/');
+        }
+
+        if (!trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            && !trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = "https://" + trimmed;
+        }
+
+        return trimmed;
+    }
+
+    private static async Task<decimal> ReadScalarAsync(
+        string url, string apiKey, string property, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException($"接口返回 HTTP {(int)response.StatusCode}：{Shorten(body)}");
+        }
+
+        using var doc = JsonDocument.Parse(body);
+        var root = doc.RootElement;
+
+        if (!root.TryGetProperty(property, out var element))
+        {
+            throw new InvalidOperationException($"未返回 {property}：{Shorten(body)}");
+        }
+
+        var text = element.ValueKind switch
+        {
+            JsonValueKind.Number => element.GetRawText(),
+            JsonValueKind.String => element.GetString(),
+            _ => null,
+        };
+
+        if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value))
+        {
+            throw new InvalidOperationException($"{property} 无法解析：{text}");
+        }
+
+        return value;
+    }
+
+    private static string Shorten(string text) => text.Length <= 200 ? text : text[..200];
+}

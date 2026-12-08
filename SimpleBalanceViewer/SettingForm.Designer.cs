@@ -51,6 +51,7 @@
             NewProviderButton = new Button();
             ProviderListBox = new ListBox();
             MiscTabPage = new TabPage();
+            VersionLabel = new Label();
             EstimateUsageCheckBox = new CheckBox();
             AutoBootCheckBox = new CheckBox();
             label2 = new Label();
@@ -59,7 +60,8 @@
             numericUpDown1 = new NumericUpDown();
             AutoUpdateDataCheckBox = new CheckBox();
             ApplyButton = new Button();
-            VersionLabel = new Label();
+            CurrencyLabel = new Label();
+            CurrencyComboBox = new ComboBox();
             SettingTabControl.SuspendLayout();
             ProviderTabPage.SuspendLayout();
             groupBox1.SuspendLayout();
@@ -74,7 +76,7 @@
             SettingTabControl.Location = new Point(12, 12);
             SettingTabControl.Name = "SettingTabControl";
             SettingTabControl.SelectedIndex = 0;
-            SettingTabControl.Size = new Size(754, 370);
+            SettingTabControl.Size = new Size(754, 395);
             SettingTabControl.TabIndex = 0;
             // 
             // ProviderTabPage
@@ -88,7 +90,7 @@
             ProviderTabPage.Location = new Point(4, 33);
             ProviderTabPage.Name = "ProviderTabPage";
             ProviderTabPage.Padding = new Padding(3);
-            ProviderTabPage.Size = new Size(746, 333);
+            ProviderTabPage.Size = new Size(746, 358);
             ProviderTabPage.TabIndex = 0;
             ProviderTabPage.Text = "模型提供方";
             ProviderTabPage.UseVisualStyleBackColor = true;
@@ -122,6 +124,8 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(CurrencyLabel);
+            groupBox1.Controls.Add(CurrencyComboBox);
             groupBox1.Controls.Add(CouponIdLabel);
             groupBox1.Controls.Add(CouponIdTextBox);
             groupBox1.Controls.Add(KeySecretLabel);
@@ -138,7 +142,7 @@
             groupBox1.Controls.Add(label1);
             groupBox1.Location = new Point(369, 15);
             groupBox1.Name = "groupBox1";
-            groupBox1.Size = new Size(371, 296);
+            groupBox1.Size = new Size(371, 332);
             groupBox1.TabIndex = 4;
             groupBox1.TabStop = false;
             groupBox1.Text = "提供方配置";
@@ -147,7 +151,7 @@
             // 
             CouponIdLabel.AutoSize = true;
             CouponIdLabel.Enabled = false;
-            CouponIdLabel.Location = new Point(6, 254);
+            CouponIdLabel.Location = new Point(6, 292);
             CouponIdLabel.Name = "CouponIdLabel";
             CouponIdLabel.Size = new Size(100, 24);
             CouponIdLabel.TabIndex = 15;
@@ -156,7 +160,7 @@
             // CouponIdTextBox
             // 
             CouponIdTextBox.Enabled = false;
-            CouponIdTextBox.Location = new Point(123, 251);
+            CouponIdTextBox.Location = new Point(123, 289);
             CouponIdTextBox.Name = "CouponIdTextBox";
             CouponIdTextBox.Size = new Size(242, 30);
             CouponIdTextBox.TabIndex = 14;
@@ -165,7 +169,7 @@
             // 
             KeySecretLabel.AutoSize = true;
             KeySecretLabel.Enabled = false;
-            KeySecretLabel.Location = new Point(6, 218);
+            KeySecretLabel.Location = new Point(6, 256);
             KeySecretLabel.Name = "KeySecretLabel";
             KeySecretLabel.Size = new Size(111, 24);
             KeySecretLabel.TabIndex = 13;
@@ -174,7 +178,7 @@
             // KeySecretTextBox
             // 
             KeySecretTextBox.Enabled = false;
-            KeySecretTextBox.Location = new Point(123, 215);
+            KeySecretTextBox.Location = new Point(123, 253);
             KeySecretTextBox.Name = "KeySecretTextBox";
             KeySecretTextBox.PasswordChar = '*';
             KeySecretTextBox.Size = new Size(242, 30);
@@ -184,7 +188,7 @@
             // 
             KeyIdLabel.AutoSize = true;
             KeyIdLabel.Enabled = false;
-            KeyIdLabel.Location = new Point(6, 182);
+            KeyIdLabel.Location = new Point(6, 220);
             KeyIdLabel.Name = "KeyIdLabel";
             KeyIdLabel.Size = new Size(66, 24);
             KeyIdLabel.TabIndex = 11;
@@ -193,7 +197,7 @@
             // KeyIdTextBox
             // 
             KeyIdTextBox.Enabled = false;
-            KeyIdTextBox.Location = new Point(92, 179);
+            KeyIdTextBox.Location = new Point(92, 217);
             KeyIdTextBox.Name = "KeyIdTextBox";
             KeyIdTextBox.Size = new Size(273, 30);
             KeyIdTextBox.TabIndex = 10;
@@ -201,7 +205,7 @@
             // ApiKeyLabel
             // 
             ApiKeyLabel.AutoSize = true;
-            ApiKeyLabel.Location = new Point(6, 146);
+            ApiKeyLabel.Location = new Point(6, 184);
             ApiKeyLabel.Name = "ApiKeyLabel";
             ApiKeyLabel.Size = new Size(80, 24);
             ApiKeyLabel.TabIndex = 9;
@@ -209,7 +213,7 @@
             // 
             // ApiKeyTextBox
             // 
-            ApiKeyTextBox.Location = new Point(92, 143);
+            ApiKeyTextBox.Location = new Point(92, 181);
             ApiKeyTextBox.Name = "ApiKeyTextBox";
             ApiKeyTextBox.PasswordChar = '*';
             ApiKeyTextBox.Size = new Size(273, 30);
@@ -235,7 +239,7 @@
             // 
             ApiUrlLabel.AutoSize = true;
             ApiUrlLabel.Enabled = false;
-            ApiUrlLabel.Location = new Point(6, 110);
+            ApiUrlLabel.Location = new Point(6, 148);
             ApiUrlLabel.Name = "ApiUrlLabel";
             ApiUrlLabel.Size = new Size(80, 24);
             ApiUrlLabel.TabIndex = 5;
@@ -243,7 +247,7 @@
             // 
             // ApiUrlTextBox
             // 
-            ApiUrlTextBox.Location = new Point(92, 107);
+            ApiUrlTextBox.Location = new Point(92, 145);
             ApiUrlTextBox.Name = "ApiUrlTextBox";
             ApiUrlTextBox.Size = new Size(273, 30);
             ApiUrlTextBox.TabIndex = 4;
@@ -252,7 +256,7 @@
             // 
             BalanceApiTypeComboBox.FormattingEnabled = true;
             BalanceApiTypeComboBox.ImeMode = ImeMode.NoControl;
-            BalanceApiTypeComboBox.Items.AddRange(new object[] { "DeepSeek", "阿里云百炼", "阿里云卡券" });
+            BalanceApiTypeComboBox.Items.AddRange(new object[] { "DeepSeek", "阿里云百炼", "阿里云卡券", "New API" });
             BalanceApiTypeComboBox.Location = new Point(92, 69);
             BalanceApiTypeComboBox.Name = "BalanceApiTypeComboBox";
             BalanceApiTypeComboBox.Size = new Size(273, 32);
@@ -298,10 +302,19 @@
             MiscTabPage.Location = new Point(4, 33);
             MiscTabPage.Name = "MiscTabPage";
             MiscTabPage.Padding = new Padding(3);
-            MiscTabPage.Size = new Size(746, 333);
+            MiscTabPage.Size = new Size(746, 358);
             MiscTabPage.TabIndex = 1;
             MiscTabPage.Text = "其他设置";
             MiscTabPage.UseVisualStyleBackColor = true;
+            // 
+            // VersionLabel
+            // 
+            VersionLabel.AutoSize = true;
+            VersionLabel.Location = new Point(6, 331);
+            VersionLabel.Name = "VersionLabel";
+            VersionLabel.Size = new Size(60, 24);
+            VersionLabel.TabIndex = 7;
+            VersionLabel.Text = "v1.0.1";
             // 
             // EstimateUsageCheckBox
             // 
@@ -326,7 +339,7 @@
             // label2
             // 
             label2.AutoSize = true;
-            label2.Location = new Point(6, 282);
+            label2.Location = new Point(6, 307);
             label2.Name = "label2";
             label2.Size = new Size(291, 24);
             label2.TabIndex = 4;
@@ -375,7 +388,7 @@
             // 
             // ApplyButton
             // 
-            ApplyButton.Location = new Point(650, 384);
+            ApplyButton.Location = new Point(654, 413);
             ApplyButton.Name = "ApplyButton";
             ApplyButton.Size = new Size(112, 34);
             ApplyButton.TabIndex = 8;
@@ -383,20 +396,29 @@
             ApplyButton.UseVisualStyleBackColor = true;
             ApplyButton.Click += ApplyButton_Click;
             // 
-            // VersionLabel
+            // CurrencyLabel
             // 
-            VersionLabel.AutoSize = true;
-            VersionLabel.Location = new Point(6, 306);
-            VersionLabel.Name = "VersionLabel";
-            VersionLabel.Size = new Size(60, 24);
-            VersionLabel.TabIndex = 7;
-            VersionLabel.Text = "v1.0.1";
+            CurrencyLabel.AutoSize = true;
+            CurrencyLabel.Location = new Point(6, 110);
+            CurrencyLabel.Name = "CurrencyLabel";
+            CurrencyLabel.Size = new Size(82, 24);
+            CurrencyLabel.TabIndex = 17;
+            CurrencyLabel.Text = "货币单位";
+            // 
+            // CurrencyComboBox
+            // 
+            CurrencyComboBox.FormattingEnabled = true;
+            CurrencyComboBox.Items.AddRange(new object[] { "CNY", "USD" });
+            CurrencyComboBox.Location = new Point(92, 107);
+            CurrencyComboBox.Name = "CurrencyComboBox";
+            CurrencyComboBox.Size = new Size(273, 32);
+            CurrencyComboBox.TabIndex = 16;
             // 
             // SettingForm
             // 
             AutoScaleDimensions = new SizeF(11F, 24F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(778, 423);
+            ClientSize = new Size(778, 456);
             Controls.Add(ApplyButton);
             Controls.Add(SettingTabControl);
             MaximizeBox = false;
@@ -447,5 +469,7 @@
         private CheckBox AutoBootCheckBox;
         private CheckBox EstimateUsageCheckBox;
         private Label VersionLabel;
+        private Label CurrencyLabel;
+        private ComboBox CurrencyComboBox;
     }
 }

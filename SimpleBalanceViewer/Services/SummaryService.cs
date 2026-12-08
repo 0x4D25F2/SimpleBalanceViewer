@@ -6,6 +6,7 @@ using SimpleBalanceView.Services;
 using Log = Serilog.Log;
 
 namespace SimpleBalanceView;
+
 public sealed class SummaryService : ISummaryService, IDisposable
 {
     private readonly ConfigStore _configStore;
@@ -86,7 +87,9 @@ public sealed class SummaryService : ISummaryService, IDisposable
                 }
 
                 var amount = result.Data.Amount;
-                var currency = result.Data.Currency;
+                var currency = string.IsNullOrWhiteSpace(provider.Currency)
+                    ? result.Data.Currency
+                    : provider.Currency!;
                 var last = _store.GetLastSnapshot(id);
                 var delta = 0m;
 
@@ -131,6 +134,12 @@ public sealed class SummaryService : ISummaryService, IDisposable
     {
         var rows = _store.QueryUsage(providerId, from, to);
         return rows.Select(r => new UsagePoint(r.Timestamp, r.Amount)).ToList();
+    }
+
+    public IReadOnlyList<BalanceSnapshot> GetBalanceSnapshots(string providerId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var rows = _store.QuerySnapshots(providerId, from, to);
+        return rows.Select(r => new BalanceSnapshot(r.Timestamp, r.Amount)).ToList();
     }
 
     private async Task LoopAsync(CancellationToken ct)
@@ -191,6 +200,10 @@ public sealed class SummaryService : ISummaryService, IDisposable
 
                 ApiType.AliyunCoupon => await AliyunBalance
                     .FetchCouponBalanceAsync(provider.KeyId ?? string.Empty, provider.KeySecret ?? string.Empty, provider.CouponNo, ct)
+                    .ConfigureAwait(false),
+
+                ApiType.NewApi => await NewApiBalance
+                    .FetchAsync(provider.ApiUrl ?? string.Empty, provider.ApiKey ?? string.Empty, ct)
                     .ConfigureAwait(false),
 
                 _ => throw new NotSupportedException($"不支持的 API 类型：{provider.ApiType}"),
@@ -255,13 +268,6 @@ public sealed class SummaryService : ISummaryService, IDisposable
         _cts.Dispose();
         _pollLock.Dispose();
     }
-
-    public IReadOnlyList<BalanceSnapshot> GetBalanceSnapshots(string providerId, DateTimeOffset from, DateTimeOffset to)
-    {
-        var rows = _store.QuerySnapshots(providerId, from, to);
-        return rows.Select(r => new BalanceSnapshot(r.Timestamp, r.Amount)).ToList();
-    }
-
 
     private sealed record FetchResult(ProviderConfig Provider, FetchedBalance? Data, string? Error);
 }

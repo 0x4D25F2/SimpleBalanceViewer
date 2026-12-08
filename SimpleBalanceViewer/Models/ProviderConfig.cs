@@ -10,6 +10,7 @@ public sealed record ProviderConfig
     public string? ApiUrl { get; init; }
     public string? KeyId { get; init; }
     public string? CouponNo { get; init; }
+    public string? Currency { get; init; }
 
     [JsonIgnore]
     public string? ApiKey { get; set; }
@@ -25,14 +26,14 @@ public sealed record ProviderConfig
     public bool NeedsReinput { get; set; }
 
     public bool IsCompletelyBlank() =>
-    string.IsNullOrWhiteSpace(Name)
-    && string.IsNullOrWhiteSpace(ApiKey)
-    && string.IsNullOrWhiteSpace(ApiKeyEnc)
-    && string.IsNullOrWhiteSpace(KeyId)
-    && string.IsNullOrWhiteSpace(KeySecret)
-    && string.IsNullOrWhiteSpace(KeySecretEnc)
-    && string.IsNullOrWhiteSpace(CouponNo);
-
+        string.IsNullOrWhiteSpace(Name)
+        && string.IsNullOrWhiteSpace(ApiKey)
+        && string.IsNullOrWhiteSpace(ApiKeyEnc)
+        && string.IsNullOrWhiteSpace(KeyId)
+        && string.IsNullOrWhiteSpace(KeySecret)
+        && string.IsNullOrWhiteSpace(KeySecretEnc)
+        && string.IsNullOrWhiteSpace(CouponNo)
+        && string.IsNullOrWhiteSpace(ApiUrl);
 
     public IReadOnlyList<string> MissingFields()
     {
@@ -54,6 +55,11 @@ public sealed record ProviderConfig
                 if (string.IsNullOrWhiteSpace(KeyId)) missing.Add("KEY ID");
                 if (string.IsNullOrWhiteSpace(KeySecret)) missing.Add("KEY SECRET");
                 break;
+
+            case ApiType.NewApi:
+                if (string.IsNullOrWhiteSpace(ApiUrl)) missing.Add("API 地址");
+                if (string.IsNullOrWhiteSpace(ApiKey)) missing.Add("API 密钥");
+                break;
         }
 
         return missing;
@@ -67,6 +73,7 @@ public sealed record ProviderConfig
         KeyId = Normalize(KeyId),
         KeySecret = Normalize(KeySecret),
         CouponNo = Normalize(CouponNo),
+        Currency = Normalize(Currency),
     };
 
     private static string? Normalize(string? value) =>
