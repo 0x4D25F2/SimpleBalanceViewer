@@ -98,6 +98,7 @@ public partial class SettingForm : Form
         numericUpDown1.Value = Math.Clamp(config.UpdateIntervalMinutes, (int)numericUpDown1.Minimum, (int)numericUpDown1.Maximum);
         numericUpDown1.Enabled = AutoUpdateDataCheckBox.Checked;
 
+        EstimateUsageCheckBox.Checked = config.EstimateUsageEnabled;
         ApiUrlTextBox.Enabled = false;
 
         RefreshList(0);
@@ -391,6 +392,7 @@ public partial class SettingForm : Form
         config.Providers.AddRange(_providers);
         config.AutoUpdateEnabled = AutoUpdateDataCheckBox.Checked;
         config.UpdateIntervalMinutes = (int)numericUpDown1.Value;
+        config.EstimateUsageEnabled = EstimateUsageCheckBox.Checked;
 
         try
         {

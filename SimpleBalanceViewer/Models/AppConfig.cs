@@ -8,6 +8,8 @@ public sealed class AppConfig
 
     public int UpdateIntervalMinutes { get; set; } = 5;
 
+    public bool EstimateUsageEnabled { get; set; }
+
     public List<ProviderConfig> Providers { get; set; } = new();
 
     public AppConfig Normalized()
@@ -25,6 +27,7 @@ public sealed class AppConfig
             Version = 1,
             AutoUpdateEnabled = AutoUpdateEnabled,
             UpdateIntervalMinutes = Math.Clamp(UpdateIntervalMinutes, 1, 60),
+            EstimateUsageEnabled = EstimateUsageEnabled,
             Providers = providers,
         };
     }

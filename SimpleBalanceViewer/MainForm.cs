@@ -8,6 +8,8 @@ namespace SimpleBalanceView;
 
 public partial class MainForm : Form
 {
+    private static readonly TimeSpan EstimateMaxGap = TimeSpan.FromHours(24);
+
     private readonly ConfigStore _configStore;
     private readonly ISummaryService _summary;
 
@@ -272,17 +274,20 @@ public partial class MainForm : Form
     private string BuildHoverText(UsageBucket bucket)
     {
         var end = bucket.Start.Add(_lastBucketSize);
+        var amount = bucket.IsEstimated
+            ? $"~{bucket.Amount:0.00} CNY"
+            : $"{bucket.Amount:0.00} CNY";
 
         if (_lastBucketSize >= TimeSpan.FromDays(1))
         {
-            return $"{bucket.Start.ToString(_lastBucketFormat)}   {bucket.Amount:0.00} CNY";
+            return $"{bucket.Start.ToString(_lastBucketFormat)}   {amount}";
         }
 
         var range = bucket.Start.Date == end.Date
             ? $"{bucket.Start:MM-dd HH:mm} – {end:HH:mm}"
             : $"{bucket.Start:MM-dd HH:mm} – {end:MM-dd HH:mm}";
 
-        return $"{range}   {bucket.Amount:0.00} CNY";
+        return $"{range}   {amount}";
     }
 
     private void HideHover()
@@ -663,10 +668,10 @@ public partial class MainForm : Form
         HideHover();
 
         var (from, to) = ResolveRange();
-        var points = _summary.GetUsageSeries(GetSelectedProviderId(), from, to);
         var (size, format) = ChooseBucketSize(from, to);
         format = RefineTickFormat(size, format, from, to);
-        var buckets = BuildBuckets(points, from, to, size);
+
+        var buckets = BuildBucketsForChart(GetSelectedProviderId(), from, to, size);
 
         if (buckets.Count == 0)
         {
@@ -684,7 +689,9 @@ public partial class MainForm : Form
             Position = index,
             Value = (double)bucket.Amount,
             ValueBase = 0,
-            FillColor = ScottPlot.Color.FromHex("#2F6FBF"),
+            FillColor = bucket.IsEstimated
+                ? ScottPlot.Color.FromHex("#93B7DE")
+                : ScottPlot.Color.FromHex("#2F6FBF"),
         }).ToArray();
 
         plt.Add.Bars(bars);
@@ -708,6 +715,168 @@ public partial class MainForm : Form
         plt.Axes.SetLimits(-0.5, buckets.Count - 0.5, 0, top);
 
         _plot.Refresh();
+    }
+
+    private List<UsageBucket> BuildBucketsForChart(
+        string? selectedProviderId, DateTimeOffset from, DateTimeOffset to, TimeSpan size)
+    {
+        AppConfig? config = null;
+        try
+        {
+            config = _configStore.Load();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "读取配置失败");
+        }
+
+        if (config is not null && config.EstimateUsageEnabled)
+        {
+            var providers = selectedProviderId is null
+                ? config.Providers.AsEnumerable()
+                : config.Providers.Where(p => p.Id == selectedProviderId);
+
+            var fromSnapshot = BuildBucketsFromSnapshot(providers, from, to, size);
+            if (fromSnapshot is not null)
+            {
+                return fromSnapshot;
+            }
+        }
+
+        var points = _summary.GetUsageSeries(selectedProviderId, from, to);
+        return BuildBuckets(points, from, to, size);
+    }
+
+    private List<UsageBucket>? BuildBucketsFromSnapshot(
+        IEnumerable<ProviderConfig> providers, DateTimeOffset from, DateTimeOffset to, TimeSpan size)
+    {
+        var start = FloorTo(from.LocalDateTime, size);
+        var end = to.LocalDateTime;
+
+        var slots = new List<DateTime>();
+        for (var cursor = start; cursor < end && slots.Count < 400; cursor = cursor.Add(size))
+        {
+            slots.Add(cursor);
+        }
+
+        if (slots.Count == 0)
+        {
+            return null;
+        }
+
+        var values = new decimal[slots.Count];
+        var estimated = new bool[slots.Count];
+        var pairs = 0;
+
+        var queryFrom = from.Subtract(EstimateMaxGap);
+
+        foreach (var provider in providers)
+        {
+            IReadOnlyList<BalanceSnapshot> snapshots;
+            try
+            {
+                snapshots = _summary.GetBalanceSnapshots(provider.Id, queryFrom, to);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "读取 {ProviderId} 余额快照失败", provider.Id);
+                continue;
+            }
+
+            if (snapshots.Count < 2)
+            {
+                continue;
+            }
+
+            pairs += AccumulateSnapshotPairs(snapshots, values, estimated, start, size, slots.Count);
+        }
+
+        if (pairs == 0)
+        {
+            return null;
+        }
+
+        var result = new List<UsageBucket>(slots.Count);
+        for (var i = 0; i < slots.Count; i++)
+        {
+            result.Add(new UsageBucket(slots[i], values[i], estimated[i]));
+        }
+
+        return result;
+    }
+
+    private static int AccumulateSnapshotPairs(
+        IReadOnlyList<BalanceSnapshot> snapshots,
+        decimal[] values, bool[] estimated,
+        DateTime start, TimeSpan size, int count)
+    {
+        var counted = 0;
+
+        for (var i = 0; i < snapshots.Count - 1; i++)
+        {
+            var first = snapshots[i];
+            var second = snapshots[i + 1];
+
+            var gap = second.Timestamp - first.Timestamp;
+            if (gap <= TimeSpan.Zero)
+            {
+                continue;
+            }
+
+            var spent = first.Amount - second.Amount;
+            if (spent <= 0m)
+            {
+                continue;
+            }
+
+            counted++;
+
+            if (gap > EstimateMaxGap)
+            {
+                var index = BucketIndexOf(second.Timestamp.LocalDateTime, start, size, count);
+                if (index >= 0)
+                {
+                    values[index] += spent;
+                    estimated[index] = true;
+                }
+                continue;
+            }
+
+            var a = first.Timestamp.LocalDateTime;
+            var b = second.Timestamp.LocalDateTime;
+            var gapSeconds = (decimal)gap.TotalSeconds;
+            var isEstimate = gap > size;
+
+            for (var k = 0; k < count; k++)
+            {
+                var bucketStart = start.AddTicks(size.Ticks * k);
+                var bucketEnd = bucketStart.Add(size);
+
+                var lo = a > bucketStart ? a : bucketStart;
+                var hi = b < bucketEnd ? b : bucketEnd;
+
+                if (hi <= lo)
+                {
+                    continue;
+                }
+
+                values[k] += spent * (decimal)(hi - lo).TotalSeconds / gapSeconds;
+
+                if (isEstimate)
+                {
+                    estimated[k] = true;
+                }
+            }
+        }
+
+        return counted;
+    }
+
+    private static int BucketIndexOf(DateTime time, DateTime start, TimeSpan size, int count)
+    {
+        var index = (int)((time - start).Ticks / size.Ticks);
+
+        return index >= 0 && index < count ? index : -1;
     }
 
     private static (TimeSpan Size, string Format) ChooseBucketSize(DateTimeOffset from, DateTimeOffset to)
@@ -754,7 +923,7 @@ public partial class MainForm : Form
         var ordered = points.OrderBy(p => p.Timestamp).ToList();
         var index = 0;
 
-        for (var cursor = start; cursor < end; cursor = cursor.Add(size))
+        for (var cursor = start; cursor < end && result.Count < 400; cursor = cursor.Add(size))
         {
             var bucketEnd = cursor.Add(size);
             var sum = 0m;
@@ -770,11 +939,6 @@ public partial class MainForm : Form
             }
 
             result.Add(new UsageBucket(cursor, sum));
-
-            if (result.Count >= 400)
-            {
-                break;
-            }
         }
 
         return result;
@@ -888,5 +1052,5 @@ public partial class MainForm : Form
         }
     }
 
-    private sealed record UsageBucket(DateTime Start, decimal Amount);
+    private sealed record UsageBucket(DateTime Start, decimal Amount, bool IsEstimated = false);
 }

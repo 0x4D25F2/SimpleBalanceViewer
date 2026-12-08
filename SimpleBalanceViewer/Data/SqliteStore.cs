@@ -195,4 +195,28 @@ public sealed class SqliteStore
         reader.GetString(2),
         decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
         DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)).ToLocalTime());
+
+    public IReadOnlyList<SnapshotRow> QuerySnapshots(string providerId, DateTimeOffset from, DateTimeOffset to)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+        SELECT provider_id, provider_name, currency, amount, ts
+        FROM balance_snapshot
+        WHERE provider_id = $pid AND ts >= $from AND ts <= $to
+        ORDER BY ts ASC, id ASC;
+        """;
+        cmd.Parameters.AddWithValue("$pid", providerId);
+        cmd.Parameters.AddWithValue("$from", from.ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$to", to.ToUnixTimeMilliseconds());
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<SnapshotRow>();
+        while (reader.Read())
+        {
+            list.Add(ReadSnapshot(reader));
+        }
+        return list;
+    }
+
 }

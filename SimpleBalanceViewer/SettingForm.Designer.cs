@@ -51,6 +51,7 @@
             NewProviderButton = new Button();
             ProviderListBox = new ListBox();
             MiscTabPage = new TabPage();
+            EstimateUsageCheckBox = new CheckBox();
             AutoBootCheckBox = new CheckBox();
             label2 = new Label();
             AutoUpdateLabel2 = new Label();
@@ -285,6 +286,7 @@
             // 
             // MiscTabPage
             // 
+            MiscTabPage.Controls.Add(EstimateUsageCheckBox);
             MiscTabPage.Controls.Add(AutoBootCheckBox);
             MiscTabPage.Controls.Add(label2);
             MiscTabPage.Controls.Add(AutoUpdateLabel2);
@@ -298,6 +300,16 @@
             MiscTabPage.TabIndex = 1;
             MiscTabPage.Text = "其他设置";
             MiscTabPage.UseVisualStyleBackColor = true;
+            // 
+            // EstimateUsageCheckBox
+            // 
+            EstimateUsageCheckBox.AutoSize = true;
+            EstimateUsageCheckBox.Location = new Point(6, 74);
+            EstimateUsageCheckBox.Name = "EstimateUsageCheckBox";
+            EstimateUsageCheckBox.Size = new Size(234, 28);
+            EstimateUsageCheckBox.TabIndex = 6;
+            EstimateUsageCheckBox.Text = "当数据不足时取平均用量";
+            EstimateUsageCheckBox.UseVisualStyleBackColor = true;
             // 
             // AutoBootCheckBox
             // 
@@ -422,5 +434,6 @@
         private Label AutoUpdateLabel2;
         private Label label2;
         private CheckBox AutoBootCheckBox;
+        private CheckBox EstimateUsageCheckBox;
     }
 }

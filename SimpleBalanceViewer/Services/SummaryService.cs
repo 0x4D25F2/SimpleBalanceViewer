@@ -256,5 +256,12 @@ public sealed class SummaryService : ISummaryService, IDisposable
         _pollLock.Dispose();
     }
 
+    public IReadOnlyList<BalanceSnapshot> GetBalanceSnapshots(string providerId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var rows = _store.QuerySnapshots(providerId, from, to);
+        return rows.Select(r => new BalanceSnapshot(r.Timestamp, r.Amount)).ToList();
+    }
+
+
     private sealed record FetchResult(ProviderConfig Provider, FetchedBalance? Data, string? Error);
 }

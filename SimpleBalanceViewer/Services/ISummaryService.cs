@@ -10,6 +10,8 @@ public sealed record BalanceLine(
 
 public sealed record UsagePoint(DateTimeOffset Timestamp, decimal Amount);
 
+public sealed record BalanceSnapshot(DateTimeOffset Timestamp, decimal Amount);
+
 public interface ISummaryService
 {
     event EventHandler? Updated;
@@ -21,4 +23,6 @@ public interface ISummaryService
     IReadOnlyList<BalanceLine> GetLatestBalances();
 
     IReadOnlyList<UsagePoint> GetUsageSeries(string? providerId, DateTimeOffset from, DateTimeOffset to);
+
+    IReadOnlyList<BalanceSnapshot> GetBalanceSnapshots(string providerId, DateTimeOffset from, DateTimeOffset to);
 }
