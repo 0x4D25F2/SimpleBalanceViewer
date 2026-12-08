@@ -3,6 +3,7 @@
 public enum ApiType
 {
     DeepSeek,
+    Kimi,
     AliyunBailian,
     AliyunCoupon,
     NewApi,

@@ -62,6 +62,66 @@ internal static class DeepSeekBalance
     private static string Shorten(string text) => text.Length <= 200 ? text : text[..200];
 }
 
+internal static class KimiBalance
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    public static async Task<FetchedBalance> FetchAsync(string apiKey, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("未填写 API 密钥");
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.moonshot.cn/v1/users/me/balance");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException($"Kimi 返回 HTTP {(int)response.StatusCode}：{Shorten(body)}");
+        }
+
+        using var doc = JsonDocument.Parse(body);
+        var root = doc.RootElement;
+
+        if (!root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException($"Kimi 未返回 data：{Shorten(body)}");
+        }
+
+        var amount = ReadAmount(data, "available_balance")
+                     ?? ReadAmount(data, "cash_balance")
+                     ?? throw new InvalidOperationException($"Kimi 未返回可用余额：{Shorten(body)}");
+
+        return new FetchedBalance(amount, "CNY");
+    }
+
+    private static decimal? ReadAmount(JsonElement obj, string property)
+    {
+        if (!obj.TryGetProperty(property, out var element))
+        {
+            return null;
+        }
+
+        var text = element.ValueKind switch
+        {
+            JsonValueKind.Number => element.GetRawText(),
+            JsonValueKind.String => element.GetString(),
+            _ => null,
+        };
+
+        return decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : null;
+    }
+
+    private static string Shorten(string text) => text.Length <= 200 ? text : text[..200];
+}
+
 internal static class AliyunBalance
 {
     public static async Task<FetchedBalance> FetchAccountBalanceAsync(

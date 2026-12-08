@@ -114,6 +114,7 @@ public partial class SettingForm : Form
     private static string DisplayName(ApiType type) => type switch
     {
         ApiType.DeepSeek => "DeepSeek",
+        ApiType.Kimi => "Kimi",
         ApiType.AliyunBailian => "阿里云百炼",
         ApiType.AliyunCoupon => "阿里云卡券",
         ApiType.NewApi => "New API",
@@ -225,11 +226,12 @@ public partial class SettingForm : Form
     {
         var type = SelectedApiType();
         var isDeepSeek = type == ApiType.DeepSeek;
+        var isKimi = type == ApiType.Kimi;
         var isAliyun = type is ApiType.AliyunBailian or ApiType.AliyunCoupon;
         var isCoupon = type == ApiType.AliyunCoupon;
         var isNewApi = type == ApiType.NewApi;
 
-        ApiKeyTextBox.Enabled = ApiKeyLabel.Enabled = isDeepSeek || isNewApi;
+        ApiKeyTextBox.Enabled = ApiKeyLabel.Enabled = isDeepSeek || isKimi || isNewApi;
         KeyIdTextBox.Enabled = KeyIdLabel.Enabled = isAliyun;
         KeySecretTextBox.Enabled = KeySecretLabel.Enabled = isAliyun;
         CouponIdTextBox.Enabled = CouponIdLabel.Enabled = isCoupon;

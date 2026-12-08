@@ -47,6 +47,7 @@ public sealed record ProviderConfig
         switch (ApiType)
         {
             case ApiType.DeepSeek:
+            case ApiType.Kimi:
                 if (string.IsNullOrWhiteSpace(ApiKey)) missing.Add("API 密钥");
                 break;
 

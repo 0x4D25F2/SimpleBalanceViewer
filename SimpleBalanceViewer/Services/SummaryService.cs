@@ -194,6 +194,9 @@ public sealed class SummaryService : ISummaryService, IDisposable
                 ApiType.DeepSeek => await DeepSeekBalance
                     .FetchAsync(provider.ApiKey ?? string.Empty, ct).ConfigureAwait(false),
 
+                ApiType.Kimi => await KimiBalance
+                    .FetchAsync(provider.ApiKey ?? string.Empty, ct).ConfigureAwait(false),
+
                 ApiType.AliyunBailian => await AliyunBalance
                     .FetchAccountBalanceAsync(provider.KeyId ?? string.Empty, provider.KeySecret ?? string.Empty, ct)
                     .ConfigureAwait(false),
