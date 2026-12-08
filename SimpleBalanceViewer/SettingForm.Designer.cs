@@ -59,6 +59,7 @@
             numericUpDown1 = new NumericUpDown();
             AutoUpdateDataCheckBox = new CheckBox();
             ApplyButton = new Button();
+            VersionLabel = new Label();
             SettingTabControl.SuspendLayout();
             ProviderTabPage.SuspendLayout();
             groupBox1.SuspendLayout();
@@ -286,6 +287,7 @@
             // 
             // MiscTabPage
             // 
+            MiscTabPage.Controls.Add(VersionLabel);
             MiscTabPage.Controls.Add(EstimateUsageCheckBox);
             MiscTabPage.Controls.Add(AutoBootCheckBox);
             MiscTabPage.Controls.Add(label2);
@@ -324,7 +326,7 @@
             // label2
             // 
             label2.AutoSize = true;
-            label2.Location = new Point(6, 306);
+            label2.Location = new Point(6, 282);
             label2.Name = "label2";
             label2.Size = new Size(291, 24);
             label2.TabIndex = 4;
@@ -381,6 +383,15 @@
             ApplyButton.UseVisualStyleBackColor = true;
             ApplyButton.Click += ApplyButton_Click;
             // 
+            // VersionLabel
+            // 
+            VersionLabel.AutoSize = true;
+            VersionLabel.Location = new Point(6, 306);
+            VersionLabel.Name = "VersionLabel";
+            VersionLabel.Size = new Size(60, 24);
+            VersionLabel.TabIndex = 7;
+            VersionLabel.Text = "v1.0.1";
+            // 
             // SettingForm
             // 
             AutoScaleDimensions = new SizeF(11F, 24F);
@@ -435,5 +446,6 @@
         private Label label2;
         private CheckBox AutoBootCheckBox;
         private CheckBox EstimateUsageCheckBox;
+        private Label VersionLabel;
     }
 }

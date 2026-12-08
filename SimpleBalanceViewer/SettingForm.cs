@@ -99,6 +99,9 @@ public partial class SettingForm : Form
         numericUpDown1.Enabled = AutoUpdateDataCheckBox.Checked;
 
         EstimateUsageCheckBox.Checked = config.EstimateUsageEnabled;
+
+        VersionLabel.Text = $"v{GetVersionText()}";
+
         ApiUrlTextBox.Enabled = false;
 
         RefreshList(0);
@@ -406,4 +409,24 @@ public partial class SettingForm : Form
 
         Close();
     }
+
+    private static string GetVersionText()
+    {
+        var assembly = typeof(SettingForm).Assembly;
+
+        var informational = assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion;
+
+        if (!string.IsNullOrWhiteSpace(informational))
+        {
+            var plus = informational.IndexOf('+');
+            return plus >= 0 ? informational[..plus] : informational;
+        }
+
+        var version = assembly.GetName().Version;
+        return version is null ? "未能获取到版本号 :(" : $"{version.Major}.{version.Minor}.{version.Build}";
+    }
+
 }
