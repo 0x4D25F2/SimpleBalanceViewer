@@ -14,3 +14,8 @@ _（注：本项目绝大部分代码均由 Deepseek-V4.1-Flash 编写）_
 
  - Windows 10 1607 及以上，x64
  - .NET Desktop Runtime 10 (x64)
+
+## 截图
+
+<img width="402" height="249" alt="screenshot_0" src="https://github.com/user-attachments/assets/9d3eeda8-08a6-496c-b654-19073956b17a" />
+<img width="402" height="249" alt="screenshot_1" src="https://github.com/user-attachments/assets/fd7ac7c8-fd33-4b44-881f-cd4be85ecc26" />
